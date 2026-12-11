@@ -76,8 +76,9 @@ jobs:
 
           body=$(echo "$body" | sed ':a;N;$!ba;s/\n/\\n/g')
           data="{\"title\":\"Sync workflows\",\"head\":\"$SYNC_BRANCH\",\"base\":\"main\",\"body\":\"$body\"}"
-
-          curl -s -X POST \
+          
+          sleep 5 
+          curl -fsS -X POST \
             -H "Authorization: token ${{ secrets.BOT_TOKEN }}" \
             -H "Content-Type: application/json" \
             -d "$data" \
