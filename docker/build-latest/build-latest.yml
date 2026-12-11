@@ -5,11 +5,12 @@ name: docker-latest
 
 on:
   workflow_call:
-    secrets:
-      REGISTRY_USER:
-        required: true
-      REGISTRY_TOKEN:
-        required: true
+    # secrets:
+    #   REGISTRY_USER:
+    #     required: true
+    #   REGISTRY_TOKEN:
+    #     required: true
+# some how it gonna run anyway so future problem
 
 jobs:
   build:
