@@ -1,0 +1,83 @@
+# Copyright 2026 Fryrvo
+# SPDX-License-Identifier: MIT
+
+name: sync-workflows
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - .forgejo/**
+  workflow_dispatch:
+
+env:
+  BOT_NAME: fryrvo-bot
+  BOT_EMAIL: no-reply@fryrvo.com
+  SYNC_BRANCH: sync-workflows
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.BOT_TOKEN }}
+
+      - name: Generate workflows
+        run: |
+          dir=.forgejo/workflows
+
+          grep -l '^# Generated from ' $dir/*.yml | xargs -r rm
+
+          find . -path ./.forgejo -prune -o -name '*.yml' -print | cut -c3- | while read -r src; do
+            name=$(basename "$src" .yml)
+            folder=$(basename "$(dirname "$src")")
+            [ "$name" = "$folder" ] || continue
+
+            out="$dir/$(dirname "$src" | tr / _).yml"
+            echo "# Generated from $src, edit it there" > "$out"
+            echo >> "$out"
+            cat "$src" >> "$out"
+          done
+
+          git add -A $dir
+
+      - name: Open PR
+        run: |
+          git diff --cached --quiet && exit 0
+
+          changes=$(git diff --cached --no-renames --name-status)
+
+          added=" "
+          edited=" "
+          echo "$changes" | grep -q '^A' && added=x
+          echo "$changes" | grep -q '^[MD]' && edited=x
+
+          list=$(echo "$changes" | awk '{
+            status = $1 == "A" ? "added" : $1 == "M" ? "edited" : "removed"
+            n = split($2, path, "/")
+            print "- " path[n] " (" status ")"
+          }')
+
+          body=$(cat <<BODY
+          # Fryrvo workflow
+
+          - [$added] New workflow has been added
+          - [$edited] Workflow has been edited
+
+          $list
+          BODY
+          )
+
+          git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" commit -qm "Sync workflows"
+          git push -f origin "HEAD:refs/heads/$SYNC_BRANCH"
+
+          body=$(echo "$body" | sed ':a;N;$!ba;s/\n/\\n/g')
+          data="{\"title\":\"Sync workflows\",\"head\":\"$SYNC_BRANCH\",\"base\":\"main\",\"body\":\"$body\"}"
+
+          curl -s -X POST \
+            -H "Authorization: token ${{ secrets.BOT_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d "$data" \
+            "${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}/pulls"
