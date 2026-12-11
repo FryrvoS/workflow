@@ -7,16 +7,17 @@ name: upstream-mirror
 
 on:
   workflow_call:
-    secrets:
-      MIRROR_USER:
-        required: true
-      MIRROR_TOKEN:
-        required: true
+    # secrets:
+    #   MIRROR_USER:
+    #     required: true
+    #   MIRROR_TOKEN:
+    #     required: true
+# some how it gonna run anyway so future problem
 
 jobs:
   mirror:
     if: ${{ forgejo.repository != 'Fryrvo/workflow' }}
-    runs-on: docker
+    runs-on: ubuntu-latest
     container:
       image: node:22-bookworm
     steps:
