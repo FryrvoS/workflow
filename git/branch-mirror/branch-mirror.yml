@@ -1,0 +1,30 @@
+# Copyright 2026 Fryrvo, Cathrinth
+# SPDX-License-Identifier: MIT
+
+name: upstream-mirror
+
+on:
+  workflow_call:
+    secrets:
+      MIRROR_USER:
+        required: true
+      MIRROR_TOKEN:
+        required: true
+
+jobs:
+  mirror:
+    runs-on: docker
+    container:
+      image: node:22-bookworm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .forgejo/workflow_config.yml
+          sparse-checkout-cone-mode: false
+
+      - run: |
+          export $(grep '^UPSTREAM_MIRROR_' .forgejo/workflow_config.yml | xargs)
+          SERVER="${{ github.server_url }}"
+          git init -q /tmp/mirror && cd /tmp/mirror
+          git fetch -q "$UPSTREAM_MIRROR_REPO" "$UPSTREAM_MIRROR_BRANCH"
+          git push -f "https://${{ secrets.MIRROR_USER }}:${{ secrets.MIRROR_TOKEN }}@${SERVER#https://}/${{ github.repository }}.git" "FETCH_HEAD:refs/heads/$UPSTREAM_MIRROR_TARGET_BRANCH"
