@@ -1,0 +1,37 @@
+# Generated from docker/build-latest/build-latest.yml, edit it there
+
+# Copyright 2026 Fryrvo, Cathrinth
+# SPDX-License-Identifier: MIT
+
+name: docker-latest
+
+on:
+  workflow_call:
+    secrets:
+      REGISTRY_USER:
+        required: true
+      REGISTRY_TOKEN:
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load config
+        run: grep '^BUILD_LATEST_' .forgejo/workflow_config.yml >> "$GITHUB_ENV" 
+        # using this should keep github compatible (i think) it can be change to "FORGEJO_ENV"
+
+      - name: Install docker CLI
+        run: apt-get update && apt-get install -y --no-install-recommends docker.io
+
+      - name: Log in
+        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$BUILD_LATEST_REGISTRY" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+
+      - name: Build
+        run: docker build $BUILD_LATEST_BUILD_ARGS -t "$BUILD_LATEST_REGISTRY/$BUILD_LATEST_IMAGE" .
+
+      - name: Push
+        run: docker push "$BUILD_LATEST_REGISTRY/$BUILD_LATEST_IMAGE"
