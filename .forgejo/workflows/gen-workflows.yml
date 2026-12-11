@@ -26,9 +26,10 @@ jobs:
 
       - name: Generate workflows
         run: |
+          set -x
           dir=.forgejo/workflows
 
-          grep -l '^# Generated from ' $dir/*.yml | xargs -r rm
+          { grep -l '^# Generated from ' $dir/*.yml || true; } | xargs -r rm
 
           find . -path ./.forgejo -prune -o -name '*.yml' -print | cut -c3- | while read -r src; do
             name=$(basename "$src" .yml)
