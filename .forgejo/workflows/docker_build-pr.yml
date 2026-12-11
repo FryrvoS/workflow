@@ -1,2 +1,13 @@
 # Generated from docker/build-pr/build-pr.yml, edit it there
 
+name: placeholder
+
+on:
+  workflow_dispatch:
+
+jobs:
+  skip:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 0

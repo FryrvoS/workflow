@@ -15,6 +15,7 @@ on:
 
 jobs:
   build:
+    if: ${{ forgejo.repository != 'Fryrvo/workflow' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
