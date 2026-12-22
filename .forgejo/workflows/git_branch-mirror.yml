@@ -19,7 +19,7 @@ jobs:
     if: ${{ forgejo.repository != 'Fryrvo/workflow' }}
     runs-on: ubuntu-latest
     container:
-      image: node:22-bookworm
+      image: node:26-bookworm
     steps:
       - uses: actions/checkout@v4
         with:
